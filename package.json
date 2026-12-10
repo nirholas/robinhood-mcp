@@ -27,7 +27,7 @@
   },
   "type": "module",
   "engines": {
-    "node": ">=22.5.0"
+    "node": "^22.20.0 || >=24.5.0"
   },
   "bin": {
     "robinhood-mcp": "./dist/bin/data-server.js",
