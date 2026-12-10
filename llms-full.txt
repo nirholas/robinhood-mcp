@@ -4,17 +4,22 @@
 
 # robinhood-mcp
 
-An execution toolkit for the **official Robinhood Crypto Trading API**, delivered over the Model Context Protocol.
+robinhood-mcp is a set of Model Context Protocol (MCP) servers for the **official Robinhood Crypto Trading API**. It lets Claude, Cursor or any MCP client read quotes, holdings and order history through a read-only server, and, only when you opt in, place real orders and run durable algorithmic strategies through a separate trading server with hard spend caps.
 
-Robinhood's crypto API exposes four order types and nothing else: `market`, `limit`, `stop_loss`, and `stop_limit`. There is no bracket, no OCO, no trailing stop, no TWAP, no iceberg, no scale-in ladder, no scheduled DCA, no portfolio rebalance. Those are the order types people actually want, and every one of them has the same requirement: something has to keep working after the request returns. A trailing stop that exists only for the duration of one tool call is not a trailing stop. This package synthesizes the thirteen order types Robinhood lacks and runs them as **durable background jobs** that survive the agent disconnecting, the server restarting, and the machine rebooting. Around that sit ~73 tools across 8 opt-in modules: quotes and holdings, FIFO cost basis and realized P&L, a trade journal, risk limits with an enforced kill switch, and integration diagnostics.
+```bash
+npx robinhood-keygen          # create an Ed25519 keypair, register the public key with Robinhood
+npx -y robinhood-mcp          # start the read-only MCP server (needs the two env vars below)
+```
 
-> **This is not Robinhood Chain**, and it is not Robinhood equities. It targets the brokerage Crypto Trading API at `trading.robinhood.com`, documented at [docs.robinhood.com/crypto/trading](https://docs.robinhood.com/crypto/trading/).
+Robinhood's crypto API exposes four order types and nothing else: `market`, `limit`, `stop_loss`, and `stop_limit`. There is no bracket, no OCO, no trailing stop, no TWAP, no iceberg, no scale-in ladder, no scheduled DCA, no portfolio rebalance. Those are the order types people actually want, and every one of them has the same requirement: something has to keep working after the request returns. A trailing stop that exists only for the duration of one tool call is not a trailing stop. This package synthesizes the thirteen order types Robinhood lacks and runs them as **durable background jobs** that survive the agent disconnecting, the server restarting, and the machine rebooting. Around that sit 73 tools across 8 opt-in modules: quotes and holdings, FIFO cost basis and realized P&L, a trade journal, risk limits with an enforced kill switch, and integration diagnostics.
+
+> It targets the Robinhood Crypto Trading API at `trading.robinhood.com`, documented at [docs.robinhood.com/crypto/trading](https://docs.robinhood.com/crypto/trading/). It is separate from Robinhood Chain, the EVM L2.
 
 ---
 
-## The signing bench: [nirholas.github.io/robinhood-mcp](https://nirholas.github.io/robinhood-mcp/)
+## The signing bench
 
-The project site is an interactive **Ed25519 signing bench**. You assemble a real Robinhood trading request and produce a genuine signature in your own browser: the math runs client-side on Robinhood's published example key, nothing is sent anywhere: then watch it disprove Robinhood's own documentation: their published test vector verifies against a Python `dict` repr, not the JSON body every client actually sends. It is a single self-contained page in [`docs/`](docs/), so it deploys anywhere static.
+The project site, [nirholas.github.io/robinhood-mcp](https://nirholas.github.io/robinhood-mcp/), is an interactive **Ed25519 signing bench**. You assemble a real Robinhood trading request and produce a genuine signature in your own browser (the math runs client-side on Robinhood's published example key, and nothing is sent anywhere), then watch it disprove Robinhood's own documentation: their published test vector verifies against a Python `dict` repr, not the JSON body every client actually sends. It is a single self-contained page in [`docs/`](docs/), so it deploys anywhere static.
 
 Deploy your own copy in one click:
 
@@ -62,7 +67,7 @@ Finally, scope the API key itself. Robinhood lets you pick permissions per crede
 
 ## Install
 
-Requires Node.js **22.5 or newer** (the durable job store uses `node:sqlite`).
+Requires Node.js `^22.20.0 || >=24.5.0` (see `engines`; the durable job store uses `node:sqlite`).
 
 Nothing to install ahead of time: MCP clients launch the servers with `npx`.
 
@@ -368,7 +373,6 @@ Both facts are pinned in [`tests/signer.test.ts`](tests/signer.test.ts) so the q
 
 ## What this does not do
 
-- **No equities or options.** This is the crypto API. Robinhood's agentic trading product at `agent.robinhood.com/mcp/trading` is a separate, equities-only surface with its own OAuth flow, and it is not wrapped here. There are no plans to add stocks or options.
 - **No private-API scraping.** Several community servers drive Robinhood through a browser session or the unauthenticated internal API. This package uses only the documented, signed, supported API.
 - **No sandbox, because none exists.** There is no paper mode to fall back to and none can be added from outside Robinhood. `ROBINHOOD_CRYPTO_BASE_URL` overrides the host, but there is no test host to point it at. The guards above are the substitute, and they are the only one available.
 - **No historical candles and no order book depth.** Robinhood publishes neither. `get_volatility` therefore takes a price series you supply rather than fetching one, and `estimate_slippage` models the quoted spread only, which is a floor on true cost rather than a simulation.
@@ -376,6 +380,44 @@ Both facts are pinned in [`tests/signer.test.ts`](tests/signer.test.ts) so the q
 - **No vendored OpenAPI spec.** [`scripts/fetch-spec.mjs`](scripts/fetch-spec.mjs) pulls it live, because a vendored copy goes stale silently.
 
 ---
+
+## FAQ
+
+### How do I connect Claude or another AI agent to my Robinhood crypto account?
+
+Create an Ed25519 keypair with `npx robinhood-keygen`, register the public key at robinhood.com/account/crypto (web classic only), then add `npx -y robinhood-mcp` to your MCP client with `ROBINHOOD_CRYPTO_API_KEY` and `ROBINHOOD_CRYPTO_PRIVATE_KEY`. See [Install](#install).
+
+### Can the AI place trades without my approval?
+
+Not from the data server: `robinhood-mcp` registers no tool that can trade. The trading server refuses to start unless `ROBINHOOD_CRYPTO_ENABLE_TRADING=1`. In the default guarded mode an order tool only returns the request it would send, and sends it on a second call with `confirm: true`. `ROBINHOOD_CRYPTO_AUTONOMOUS=1` skips that confirmation, and the spend caps still apply. See [Safety](#safety).
+
+### Is there a paper-trading or sandbox mode?
+
+No. Robinhood publishes no sandbox, so every order is real. The substitutes are guarded mode (preview before send), `risk_check_order` (test an order against every control without placing it), the `dry_run` option on `algo_rebalance_start`, and the spend caps.
+
+### Which order types does it support?
+
+The four Robinhood provides (market, limit, stop-loss, stop-limit) plus 13 synthetic ones built on top of them: TWAP, trailing stop, bracket, OCO, DCA, ladder, iceberg, chase, grid, momentum, mean reversion, accumulate and rebalance. See [the thirteen synthetic order types](#the-thirteen-synthetic-order-types).
+
+### Do algorithmic orders keep running after I close the chat?
+
+Yes. A start tool writes a durable job to a SQLite database (`~/.robinhood-mcp/jobs.db`) and a supervisor advances it. Jobs advance only while a process owns the database, so run `robinhood-mcp-daemon` for unattended execution. See [Durable jobs](#durable-jobs).
+
+### How many tools are there, and can I load fewer?
+
+73 tools across 8 modules. The default set is 52 tools on the trading server and 16 on the data server. Choose modules with `ROBINHOOD_MCP_MODULES` (for example `market,orders,risk`). See [Modules](#modules) and [docs/tools.md](docs/tools.md).
+
+### How do I stop everything immediately?
+
+Call `risk_kill_switch_engage`. It refuses every order and pauses every running job, and the halt survives restarts of the server and the daemon. It does not cancel orders already resting at Robinhood: use `cancel_order` for those.
+
+### Does it work with Robinhood Chain?
+
+No. It uses the Robinhood Crypto Trading API at `trading.robinhood.com`, not the Robinhood Chain RPC.
+
+### Which Node.js version and license?
+
+Node.js `^22.20.0 || >=24.5.0`, Apache-2.0.
 
 ## Development
 

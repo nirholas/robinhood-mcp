@@ -12,15 +12,14 @@ Model Context Protocol servers for the official Robinhood Crypto Trading API - t
 
 ## Repository layout
 
-- `docs/`
-- `scripts/`
-- `src/`
-- `tests/`
-- `README.md`
-- `LICENSE`
-- `package.json`
-
-Tests live in `tests/`. Add or update a test next to the code you change.
+- `src/bin/`: entry points for `robinhood-mcp` (data server), `robinhood-mcp-trading`, `robinhood-mcp-daemon` and `robinhood-keygen`.
+- `src/shared/`: signed API client (`client.ts`, `signer.ts`), config, and the single `Executor` (`executor.ts`) that every order passes through, plus the kill switch and execution-mode policy.
+- `src/tools/`: one file per module (`market`, `orders`, `algo`, `portfolio`, `risk`, `journal`, `ops`, `devtools`) and `registry.ts`, which selects modules from `ROBINHOOD_MCP_MODULES`.
+- `src/engine/`: durable job store (SQLite via `node:sqlite`), supervisor, and `strategies/` with the 13 synthetic order types.
+- `src/analytics/`: FIFO cost basis and risk-based sizing.
+- `tests/`: Vitest suites, no network. `tests/api.live.test.ts` is opt-in (`npm run test:live`, read-only).
+- `docs/`: GitHub Pages site (`index.html`, the Ed25519 signing bench) plus `tools.md` and `architecture.md`.
+- `plugins/robinhood-crypto-mcp/` and `.claude-plugin/`: Claude Code plugin for the read-only server.
 
 ## Setup
 
@@ -28,16 +27,26 @@ Tests live in `tests/`. Add or update a test next to the code you change.
 npm install
 ```
 
+Requires Node.js `^22.20.0 || >=24.5.0`.
+
 ## Commands
 
 | Task | Command |
 |---|---|
-| start | `npm start` |
 | build | `npm run build` |
-| test | `npm test` |
+| test (no network, no credentials) | `npm test` |
 | typecheck | `npm run typecheck` |
+| launch both built servers over stdio and list their tools | `npm run smoke` |
+| run the read-only server from source | `npm run dev:data` |
 
-Run the test and lint commands above before you consider a change finished. If a command fails on code you did not touch, say so in your report instead of silently skipping it.
+## Rules for changes
+
+- Robinhood has no sandbox. Never place a real order from a test, script or example, and never put an API key or private key in the repo or in logs.
+- Spend caps, the allowlist, buy-only and the kill switch are enforced inside `Executor`. New order paths must go through it, never around it.
+- The data server must stay unable to trade: mutating modules (`orders`, `algo`, `risk`) are refused there.
+- Order submission is reserve, submit, settle, with retries disabled on the submit. Do not resubmit a pending intent under a new id.
+- Responses are passed through as Robinhood sends them. Do not remap field names.
+- Tool counts in the README and `docs/tools.md` come from `npm run smoke`. Update them when a tool is added or removed.
 
 ## Conventions
 

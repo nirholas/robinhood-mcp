@@ -1,0 +1,15 @@
+# robinhood-mcp
+
+> Model Context Protocol servers for the official Robinhood Crypto Trading API. A read-only server (quotes, holdings, orders, cost basis) and an opt-in trading server with spend caps, a confirm gate, a kill switch and 13 synthetic order types run as durable jobs.
+
+## Docs
+
+- [Project site: Ed25519 signing bench](https://nirholas.github.io/robinhood-mcp/): sign a real Robinhood request in the browser
+- [README](https://github.com/nirholas/robinhood-mcp#readme): install, safety model, configuration, FAQ
+- [Tool reference](https://github.com/nirholas/robinhood-mcp/blob/main/docs/tools.md): all 73 tools by module
+- [Architecture](https://github.com/nirholas/robinhood-mcp/blob/main/docs/architecture.md)
+- [npm package](https://www.npmjs.com/package/robinhood-mcp)
+
+## Source
+
+- [GitHub repository](https://github.com/nirholas/robinhood-mcp)

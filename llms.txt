@@ -7,7 +7,7 @@ robinhood-mcp is an open-source repository by nirholas, part of the three.ws eco
 ## Docs
 
 - [README](https://github.com/nirholas/robinhood-mcp/blob/HEAD/README.md): install, usage and reference
-- [The signing bench: nirholas.github.io/robinhood-mcp(https://nirholas.github.io/robinhood-mcp/)](https://github.com/nirholas/robinhood-mcp/blob/HEAD/README.md#the-signing-bench-nirholasgithubiorobinhood-mcphttpsnirholasgithubiorobinhood-mcp)
+- [The signing bench](https://github.com/nirholas/robinhood-mcp/blob/HEAD/README.md#the-signing-bench)
 - [Safety](https://github.com/nirholas/robinhood-mcp/blob/HEAD/README.md#safety)
 - [Install](https://github.com/nirholas/robinhood-mcp/blob/HEAD/README.md#install)
 - [Modules](https://github.com/nirholas/robinhood-mcp/blob/HEAD/README.md#modules)
@@ -15,6 +15,7 @@ robinhood-mcp is an open-source repository by nirholas, part of the three.ws eco
 - [Durable jobs](https://github.com/nirholas/robinhood-mcp/blob/HEAD/README.md#durable-jobs)
 - [Configuration](https://github.com/nirholas/robinhood-mcp/blob/HEAD/README.md#configuration)
 - [Examples](https://github.com/nirholas/robinhood-mcp/blob/HEAD/README.md#examples)
+- [FAQ](https://github.com/nirholas/robinhood-mcp/blob/HEAD/README.md#faq)
 - [AGENTS.md](https://github.com/nirholas/robinhood-mcp/blob/HEAD/AGENTS.md): guidance for coding agents
 - [Full text for LLMs](https://github.com/nirholas/robinhood-mcp/blob/HEAD/llms-full.txt): the README inlined
 

@@ -221,9 +221,6 @@ only thing substituted.
 
 ## What this package deliberately does not do
 
-- **No equities or options.** This is the crypto API. Robinhood's agentic trading
-  product (`agent.robinhood.com/mcp/trading`) is a separate, equities-only surface with
-  its own OAuth flow; it is not wrapped here.
 - **No private-API scraping.** Several community servers drive Robinhood through a
   browser session or the unauthenticated internal API. This package uses only the
   documented, signed, supported API.
